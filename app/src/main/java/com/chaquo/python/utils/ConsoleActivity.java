@@ -1,18 +1,34 @@
 package com.chaquo.python.utils;
 
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import android.app.*;
+import android.content.Context;
+import android.content.Intent;
 import android.graphics.*;
+import android.net.Uri;
 import android.os.*;
+import android.preference.PreferenceManager;
 import android.text.*;
 import android.text.style.*;
+import android.util.Log;
 import android.view.*;
 import android.view.inputmethod.*;
+import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
 import android.widget.*;
 import androidx.annotation.*;
 import androidx.appcompat.app.*;
 import androidx.core.content.*;
 import androidx.lifecycle.*;
+
+import org.json.JSONObject;
+
+import java.util.Objects;
 
 public abstract class ConsoleActivity extends BaseActivity
 implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollChangedListener {
@@ -26,6 +42,12 @@ implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollCha
     // experiment that the limit is about 500 KB, and each character consumes 4 bytes.
     private final int MAX_SCROLLBACK_LEN = 100000;
 
+    private Button btn_start;
+    private Button btn_stop;
+    private Button btn_web;
+    private Button btn_cfg;
+    private WebView webview;
+    private Integer webpagelocation = 0;
     private EditText etInput;
     private ScrollView svOutput;
     private TextView tvOutput;
@@ -46,6 +68,21 @@ implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollCha
 
     protected Task task;
 
+    ActivityResultLauncher<Intent> resultLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            new ActivityResultCallback<ActivityResult>() {
+                @Override
+                public void onActivityResult(ActivityResult result) {
+                    if (result.getResultCode() == Activity.RESULT_OK) {
+                        Intent intent = result.getData();
+                        onFolderPicked(intent.getData());
+                        // Handle the Intent
+                    }
+                    else{
+                        onFolderPicked(Uri.parse("./"));
+                    }
+                }
+            });
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -54,10 +91,97 @@ implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollCha
         setContentView(resId("layout", "activity_console"));
         createInput();
         createOutput();
+        createButtons();
     }
 
     protected abstract Class<? extends Task> getTaskClass();
 
+    private void createButtons(){
+        var settings = PreferenceManager.getDefaultSharedPreferences(this);
+        var autostart = settings.getBoolean("autostart", false);
+        if(autostart)
+            task.start();
+
+        var port = settings.getInt("port", 3923);
+
+        btn_start = findViewById(resId("id", "button_start"));
+        btn_stop = findViewById(resId("id", "button_stop"));
+        btn_web = findViewById(resId("id", "button_web"));
+        btn_cfg = findViewById(resId("id", "button_config"));
+        webview = findViewById(resId("id", "webViewUi"));
+
+        var mContext = this;
+        btn_start.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                task.start();
+                var e = settings.edit();
+                e.putBoolean("autostart", true);
+                e.apply();
+                setPageLocation(0);
+            }
+        });
+        btn_stop.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                var e = settings.edit();
+                e.putBoolean("autostart", false);
+                e.commit();
+                task.stop(mContext);
+                setPageLocation(0);
+            }
+        });
+        btn_web.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if(webpagelocation != 1){
+                    if(task.state == Thread.State.NEW)
+                        task.start();
+                    webview.loadUrl("http://localhost:" + port);
+                    setPageLocation(1);
+                }
+                else{
+                    setPageLocation(0);
+                }
+            }
+        });
+        btn_cfg.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                //var confUrl = "http://localhost:" + port + "?config";
+                var confUrl = "http://192.168.2.219:3923?config";
+                if(webpagelocation != 2){
+                    if(!Objects.equals(webview.getUrl(), confUrl)) {
+                        if(task.state == Thread.State.NEW)
+                            task.start();
+                        webview.loadUrl(confUrl);
+                        webview.addJavascriptInterface(new JavaScriptInterface(mContext, task, resultLauncher), "Android");
+                    }
+                    setPageLocation(2);
+                }
+                else{
+                    setPageLocation(0);
+                }
+            }
+        });
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webview, true);
+        webview.getSettings().setJavaScriptEnabled(true);
+        webview.getSettings().setUseWideViewPort(true);
+        webview.getSettings().setLoadWithOverviewMode(true);
+        webview.getSettings().setSupportZoom(true);
+        webview.getSettings().setDomStorageEnabled(true);
+    }
+    public void onFolderPicked(Uri folderUri) {
+        String uriString = (folderUri != null) ? folderUri.toString() : "";
+
+        String js = "onFolderPicked('" + JSONObject.quote(uriString) + "');";
+        webview.evaluateJavascript(js, null);
+    }
+    void setPageLocation(Integer i){
+        webpagelocation = i;
+        webview.setVisibility(webpagelocation > 0 ? View.VISIBLE : View.GONE);
+        svOutput.setVisibility(webpagelocation > 0 ? View.GONE : View.VISIBLE);
+    }
     private void createInput() {
         etInput = findViewById(resId("id", "etInput"));
 
@@ -141,13 +265,14 @@ implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollCha
         // Needs to be in onResume rather than onStart because onRestoreInstanceState runs
         // between them.
         if (task.getState() == Thread.State.NEW) {
-            task.start();
+            // task.start();
         }
     }
 
     @Override protected void onPause() {
         super.onPause();
         saveScroll();  // Necessary to save bottom position in case we've never scrolled.
+        CookieManager.getInstance().flush();
     }
 
     // This callback is run after onResume, after each layout pass. If a view's size, position
@@ -350,14 +475,18 @@ implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollCha
             new Thread(() -> {
                 try {
                     Task.this.run();
-                    output(spanColor("[Finished]", resId("color", "console_meta")));
-                } finally {
+                    // output(spanColor("[Finished]", resId("color", "console_meta")));
+                }
+                catch(Exception e) {
+                    Log.i("py start", e.toString());
+                }finally {
                     inputEnabled.postValue(false);
                     state = Thread.State.TERMINATED;
                 }
             }).start();
             state = Thread.State.RUNNABLE;
         }
+        public void stop(Context c) { Task.this.stop(c); }
 
         public Thread.State getState() { return state; }
 

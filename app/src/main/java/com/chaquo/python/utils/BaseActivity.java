@@ -17,6 +17,9 @@ public class BaseActivity extends AppCompatActivity {
         getSupportActionBar().setSubtitle(
             "Python " + platform.callAttr("python_version").toString()
         );
+
+        baseDir = this.getFilesDir().getPath();
+        filesDir = this.getFilesDir().getPath() + "/" + "copyparty_storage";
     }
 
     @Override
@@ -29,4 +32,7 @@ public class BaseActivity extends AppCompatActivity {
         ((ViewGroup)findViewById(android.R.id.content)).getChildAt(0)
             .setFitsSystemWindows(true);
     }
+
+    public static String baseDir;
+    public static String filesDir;
 }
