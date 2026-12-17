@@ -9,11 +9,13 @@
 - hosting files from the app private storage
 - folder picker / permission handling for other locations
 - respecting the port from the config
+- optional access all files mode
 
 ### missing
 - functional:
+  - actually use the picked locations in external storage
   - if ui v1.5 is merged, the config page url can use the local instance
-  - don't kill my app 
+  - don't kill my app (add background task)
 - visual polish:
   - user guidance / intro guide
   - a nice bottom bar
