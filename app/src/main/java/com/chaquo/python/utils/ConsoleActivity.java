@@ -1,5 +1,7 @@
 package com.chaquo.python.utils;
 
+import static android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION;
+
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultCallback;
 import androidx.activity.result.ActivityResultLauncher;
@@ -12,6 +14,7 @@ import android.graphics.*;
 import android.net.Uri;
 import android.os.*;
 import android.preference.PreferenceManager;
+import android.provider.DocumentsContract;
 import android.text.*;
 import android.text.style.*;
 import android.util.Log;
@@ -75,12 +78,25 @@ implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollCha
                 public void onActivityResult(ActivityResult result) {
                     if (result.getResultCode() == Activity.RESULT_OK) {
                         Intent intent = result.getData();
-                        onFolderPicked(intent.getData());
-                        // Handle the Intent
+                        var uri = intent.getData();
+                        var uriStr = uri.getPath();
+                        uriStr = "/storage/emulated/0/" + uriStr.split(":")[1];
+                        //String uriString = (uri != null) ? uri.toString() : "";
+                        onFolderPicked(uriStr);
+
+                        requestFilePerms();
                     }
-                    else{
-                        onFolderPicked(Uri.parse("./"));
-                    }
+                }
+            });
+    ActivityResultLauncher<Intent> resultLauncher2 = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            new ActivityResultCallback<ActivityResult>() {
+                @Override
+                public void onActivityResult(ActivityResult result) {
+                    var settings = PreferenceManager.getDefaultSharedPreferences(mContext);
+                    var e = settings.edit();
+                    e.putBoolean("gotAllAccess", true);
+                    e.apply();
                 }
             });
     @Override
@@ -94,8 +110,19 @@ implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollCha
         createButtons();
     }
 
+    private void requestFilePerms() {
+        var settings = PreferenceManager.getDefaultSharedPreferences(mContext);
+        var gotAllAccess = settings.getBoolean("gotAllAccess", false);
+        if(gotAllAccess)
+            return;
+
+        Intent intent = new Intent(ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + this.getPackageName()));
+        resultLauncher2.launch(intent);
+    }
+
     protected abstract Class<? extends Task> getTaskClass();
 
+    Context mContext;
     private void createButtons(){
         var settings = PreferenceManager.getDefaultSharedPreferences(this);
         var autostart = settings.getBoolean("autostart", false);
@@ -110,7 +137,7 @@ implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollCha
         btn_cfg = findViewById(resId("id", "button_config"));
         webview = findViewById(resId("id", "webViewUi"));
 
-        var mContext = this;
+        mContext = this;
         btn_start.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -171,10 +198,8 @@ implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollCha
         webview.getSettings().setSupportZoom(true);
         webview.getSettings().setDomStorageEnabled(true);
     }
-    public void onFolderPicked(Uri folderUri) {
-        String uriString = (folderUri != null) ? folderUri.toString() : "";
-
-        String js = "onFolderPicked('" + JSONObject.quote(uriString) + "');";
+    public void onFolderPicked(String path) {
+        String js = "onFolderPicked('" + path + "');";
         webview.evaluateJavascript(js, null);
     }
     void setPageLocation(Integer i){
