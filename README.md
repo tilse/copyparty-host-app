@@ -1,5 +1,23 @@
 # Copyparty host (wip)
 
-Copyparty android configurator and host. based on https://github.com/chaquo/chaquopy-console
+[Copyparty](https://copyparty.eu/) android configurator and host. based on https://github.com/chaquo/chaquopy-console
 
-![alt text](screenshot_GUI.png)
+### features
+- starting / stopping copyparty
+- create, save and use a config made with the config gui
+- browse the server
+- hosting files from the app private storage
+- folder picker / permission handling for other locations
+- respecting the port from the config
+
+### missing
+- functional:
+  - if ui v1.5 is merged, the config page url can use the local instance
+  - don't kill my app 
+- visual polish:
+  - user guidance / intro guide
+  - a nice bottom bar
+  - anime
+
+### screenshots
+<img src="screenshot_GUI.png" alt="Alt Text" height="800">
