@@ -149,7 +149,7 @@ implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollCha
             @Override
             public void onClick(View view) {
                 //var confUrl = "http://localhost:" + port + "?config";
-                var confUrl = "http://192.168.2.219:3923?config";
+                var confUrl = "https://cryztl.duckdns.org?config"; // ToDo: remove when ui v1.5 gets merged
                 if(webpagelocation != 2){
                     if(!Objects.equals(webview.getUrl(), confUrl)) {
                         if(task.state == Thread.State.NEW)
