@@ -3,12 +3,12 @@
 
     <item android:id="@+id/menu_top"
         android:title="@string/top"
-        android:icon="@drawable/ic_vertical_align_top"
+        android:icon="@drawable/vertical_align_top_24px"
         app:showAsAction="ifRoom"/>
 
     <item android:id="@+id/menu_bottom"
         android:title="@string/bottom"
-        android:icon="@drawable/ic_vertical_align_bottom"
+        android:icon="@drawable/vertical_align_bottom_24px"
         app:showAsAction="ifRoom"/>
 
 </menu>

@@ -1,13 +1,11 @@
-from java import jclass
 import sys
-import time
-import imp
 import threading
 import inspect
 import ctypes
 import signal
 import os
 from copyparty.__main__ import main
+from copyparty.__version__ import __version__
 
 thread1=None
 
@@ -70,3 +68,6 @@ def stop():
         print("can't stop the server. please restart the app")
         print(e)
     raise SystemError("This is not working, restarting app as fallback")
+
+def ver():
+    return __version__

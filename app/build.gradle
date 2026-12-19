@@ -47,4 +47,5 @@ dependencies {
     implementation 'androidx.lifecycle:lifecycle-extensions:2.1.0'
     implementation "androidx.preference:preference-ktx:1.2.0"
     implementation "androidx.webkit:webkit:1.18.0"
+    implementation "com.google.android.material:material:1.12.0"
 }

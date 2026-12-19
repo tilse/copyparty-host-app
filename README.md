@@ -10,15 +10,14 @@
 - folder picker / permission handling for other locations
 - respecting the port from the config
 - optional access all files mode
+- user guidance / small intro guide
 
 ### missing
 - functional:
-  - actually use the picked locations in external storage
-  - if ui v1.5 is merged, the config page url can use the local instance
+  - add SD card location picker support
+  - if ui v1.5 is merged, the config page url can use the local instance. or swap it out for local html files, but that would need manual updating
   - don't kill my app (add background task)
 - visual polish:
-  - user guidance / intro guide
-  - a nice bottom bar
   - anime
 
 ### screenshots

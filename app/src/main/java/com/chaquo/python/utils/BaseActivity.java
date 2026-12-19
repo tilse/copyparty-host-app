@@ -9,6 +9,7 @@ import androidx.core.graphics.*;
 import androidx.core.view.*;
 
 import com.chaquo.python.*;
+import java.util.Objects;
 
 public class BaseActivity extends AppCompatActivity {
 
@@ -19,9 +20,9 @@ public class BaseActivity extends AppCompatActivity {
             this, SystemBarStyle.dark(getColor(resId("color", "colorPrimaryDark")))
         );
 
-        PyObject platform = Python.getInstance().getModule("platform");
+        PyObject platform = Python.getInstance().getModule("server");
         getSupportActionBar().setSubtitle(
-            "Python " + platform.callAttr("python_version").toString()
+            "v" + platform.callAttr("ver").toString()
         );
 
         baseDir = this.getFilesDir().getPath();

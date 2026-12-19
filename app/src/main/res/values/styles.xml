@@ -6,6 +6,9 @@
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
+        <item name="subtitleTextColor">@color/darkText</item>
+        <item name="titleTextColor">@color/darkText</item>
+        <item name="colorSurface">@color/nav_background</item>
     </style>
 
     <!-- This may be overridden in other "values" directories. -->

@@ -3,4 +3,6 @@
     <color name="colorPrimary">#ffcc55</color>
     <color name="colorPrimaryDark">#ffcc55</color>
     <color name="colorAccent">#E7AA25</color>
+    <color name="darkText">#1F1F1F</color>
+    <color name="nav_background">#fafafa</color>
 </resources>

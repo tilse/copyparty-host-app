@@ -28,10 +28,14 @@ import androidx.annotation.*;
 import androidx.appcompat.app.*;
 import androidx.core.content.*;
 import androidx.lifecycle.*;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import org.json.JSONObject;
 
 import java.util.Objects;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 public abstract class ConsoleActivity extends BaseActivity
 implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollChangedListener {
@@ -45,10 +49,7 @@ implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollCha
     // experiment that the limit is about 500 KB, and each character consumes 4 bytes.
     private final int MAX_SCROLLBACK_LEN = 100000;
 
-    private Button btn_start;
-    private Button btn_stop;
-    private Button btn_web;
-    private Button btn_cfg;
+    private BottomNavigationView navView;
     private WebView webview;
     private Integer webpagelocation = 0;
     private EditText etInput;
@@ -128,69 +129,63 @@ implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollCha
         var autostart = settings.getBoolean("autostart", false);
         if(autostart)
             task.start();
+        else
+            showIntro();
 
         var port = settings.getInt("port", 3923);
 
-        btn_start = findViewById(resId("id", "button_start"));
-        btn_stop = findViewById(resId("id", "button_stop"));
-        btn_web = findViewById(resId("id", "button_web"));
-        btn_cfg = findViewById(resId("id", "button_config"));
         webview = findViewById(resId("id", "webViewUi"));
 
         mContext = this;
-        btn_start.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                task.start();
+
+        final var res1 = resId("id", "button_start");
+        final var res2 = resId("id", "button_stop");
+        final var res3 = resId("id", "button_web");
+        final var res4 = resId("id", "button_config");
+
+        navView = findViewById(resId("id", "button_row"));
+        if(!autostart)
+            navView.setSelectedItemId(res2);
+        navView.setOnItemSelectedListener(item -> {
+            var id = item.getItemId();
+            if(id == res1) {
+                if(task.state == Thread.State.NEW)
+                    task.start();
                 var e = settings.edit();
                 e.putBoolean("autostart", true);
                 e.apply();
                 setPageLocation(0);
             }
-        });
-        btn_stop.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
+            else if (id == res2) {
                 var e = settings.edit();
                 e.putBoolean("autostart", false);
                 e.commit();
-                task.stop(mContext);
+                if(task.state != Thread.State.NEW)
+                    task.stop(mContext);
                 setPageLocation(0);
             }
-        });
-        btn_web.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
+            else if (id == res3) {
                 if(webpagelocation != 1){
-                    if(task.state == Thread.State.NEW)
-                        task.start();
-                    webview.loadUrl("http://localhost:" + port);
                     setPageLocation(1);
-                }
-                else{
-                    setPageLocation(0);
+                    webview.loadUrl("http://localhost:" + port);
                 }
             }
-        });
-        btn_cfg.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
+            else if (id == res4) {
                 //var confUrl = "http://localhost:" + port + "?config";
                 var confUrl = "https://cryztl.duckdns.org?config"; // ToDo: remove when ui v1.5 gets merged
                 if(webpagelocation != 2){
                     if(!Objects.equals(webview.getUrl(), confUrl)) {
-                        if(task.state == Thread.State.NEW)
-                            task.start();
+                        //if(task.state == Thread.State.NEW)
+                        //    task.start();
                         webview.loadUrl(confUrl);
                         webview.addJavascriptInterface(new JavaScriptInterface(mContext, task, resultLauncher), "Android");
                     }
                     setPageLocation(2);
                 }
-                else{
-                    setPageLocation(0);
-                }
             }
+            return true;
         });
+
         CookieManager.getInstance().setAcceptThirdPartyCookies(webview, true);
         webview.getSettings().setJavaScriptEnabled(true);
         webview.getSettings().setUseWideViewPort(true);
@@ -198,6 +193,25 @@ implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollCha
         webview.getSettings().setSupportZoom(true);
         webview.getSettings().setDomStorageEnabled(true);
     }
+
+    private void showIntro() {
+        tvOutput.append(
+        "\uD83C\uDF89 welcome to copyparty host.\n\n" +
+        "⏹\uFE0F the file server is currently not running.\n" +
+        "to start it, press the ▶\uFE0F button below.\n\n" +
+        "\uD83C\uDF10 once it's running, you can view the web UI, which will also be available to other devices connecting to your IP.\n\n" +
+        "\uD83D\uDD12 by default, this app needs no permissions," +
+        "because files are stored in the app data by default. you can create subvolumes etc if you use relative paths.\n" +
+        "⚠\uFE0F when you uninstall the app, YOU WILL LOSE THESE FILES!! " +
+        "but you can of course zip it all up and put it somewhere safe before you do that\n\n" +
+        "if you want to share a folder from your phone storage (that will persist after uninstall), " +
+        "you can create a volume and pick a folder via the settings by clicking one of the \uD83D\uDCC2 folder icons next to the source paths.\n" +
+        "you will be asked to enable the 'manage all files' permission for copyparty once. " +
+        "if you cancel it, clear the app data and try again, or enable it manually in the special app permission settings.\n" +
+        "this is a workaround, because i can't figure out how else to do it :P ~Til\n\n"
+        );
+    }
+
     public void onFolderPicked(String path) {
         String js = "onFolderPicked('" + path + "');";
         webview.evaluateJavascript(js, null);
