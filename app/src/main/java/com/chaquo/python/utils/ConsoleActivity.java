@@ -14,28 +14,22 @@ import android.graphics.*;
 import android.net.Uri;
 import android.os.*;
 import android.preference.PreferenceManager;
-import android.provider.DocumentsContract;
 import android.text.*;
 import android.text.style.*;
 import android.util.Log;
 import android.view.*;
 import android.view.inputmethod.*;
 import android.webkit.CookieManager;
-import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.widget.*;
 import androidx.annotation.*;
-import androidx.appcompat.app.*;
 import androidx.core.content.*;
 import androidx.lifecycle.*;
+
+import com.chaquo.python.console.LocalService;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
-import org.json.JSONObject;
-
 import java.util.Objects;
-import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 public abstract class ConsoleActivity extends BaseActivity
 implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollChangedListener {
@@ -128,7 +122,7 @@ implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollCha
         var settings = PreferenceManager.getDefaultSharedPreferences(this);
         var autostart = settings.getBoolean("autostart", false);
         if(autostart)
-            task.start();
+            start();
         else
             showIntro();
 
@@ -149,8 +143,7 @@ implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollCha
         navView.setOnItemSelectedListener(item -> {
             var id = item.getItemId();
             if(id == res1) {
-                if(task.state == Thread.State.NEW)
-                    task.start();
+                start();
                 var e = settings.edit();
                 e.putBoolean("autostart", true);
                 e.apply();
@@ -160,8 +153,7 @@ implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollCha
                 var e = settings.edit();
                 e.putBoolean("autostart", false);
                 e.commit();
-                if(task.state != Thread.State.NEW)
-                    task.stop(mContext);
+                stop();
                 setPageLocation(0);
             }
             else if (id == res3) {
@@ -175,8 +167,6 @@ implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollCha
                 var confUrl = "https://cryztl.duckdns.org?config"; // ToDo: remove when ui v1.5 gets merged
                 if(webpagelocation != 2){
                     if(!Objects.equals(webview.getUrl(), confUrl)) {
-                        //if(task.state == Thread.State.NEW)
-                        //    task.start();
                         webview.loadUrl(confUrl);
                         webview.addJavascriptInterface(new JavaScriptInterface(mContext, task, resultLauncher), "Android");
                     }
@@ -192,6 +182,12 @@ implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollCha
         webview.getSettings().setLoadWithOverviewMode(true);
         webview.getSettings().setSupportZoom(true);
         webview.getSettings().setDomStorageEnabled(true);
+    }
+    void start(){
+        startService(new Intent(this, LocalService.class));
+    }
+    void stop(){
+        stopService(new Intent(this, LocalService.class));
     }
 
     private void showIntro() {

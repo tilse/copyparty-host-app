@@ -1,3 +1,8 @@
 <resources>
     <string name="app_name">Copyparty host</string>
+    <string name="local_service_stopped"> service stopped</string>
+    <string name="local_service_label">copyparty file server</string>
+    <string name="local_service_started">service started</string>
+    <string name="local_service_connected">connected</string>
+    <string name="local_service_disconnected">disconnected</string>
 </resources>
