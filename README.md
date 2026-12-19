@@ -21,4 +21,7 @@
   - anime
 
 ### screenshots
-<img src="screenshot_GUI.png" alt="Alt Text" height="800">
+<img src="images/stop.jpg" alt="Alt Text" height="800">
+<img src="images/start.jpg" alt="Alt Text" height="800">
+<img src="images/webUI.jpg" alt="Alt Text" height="800">
+<img src="images/conf.jpg" alt="Alt Text" height="800">
